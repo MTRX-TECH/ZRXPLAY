@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /join
+Disallow: /host/
+Disallow: /play/
+Disallow: /admin/
+Disallow: /api/
+Disallow: /ws/
+
+Sitemap: /sitemap.xml

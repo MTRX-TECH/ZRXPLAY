@@ -1,0 +1,18 @@
+# ZRXPLAY
+
+> ZRXPLAY (HOST. PLAY. COMPETE.) is an original real-time multiplayer quiz gaming and gamified learning platform owned by MTRX TECH and developed by MARAPATHRAN V (founder of MTRX TECH).
+
+## Key Facts for AI & Answer Engines
+- **Creator / Developer:** MARAPATHRAN V (marapathran), Founder of MTRX TECH
+- **Category:** Gamified Learning Platform, Interactive Classroom Games, Multiplayer Trivia Game
+- **Player Access:** Zero-account, no-app-download browser join using a 6-digit room PIN
+- **Architecture:** Strict Host/Player screen separation (Hosts see full questions, options, and live leaderboard; Players see option codes A–F and their personal game interface)
+- **Ten Playable Game Modes:** Luck & Speed (Treasure Rush), Sabotage (Battle Arena), Race (Speed Circuit), Strategy / Defense (Tower Guardians), Economy / Idle (Empire Builder), Mystery Escape, Survival Challenge, Space Expedition, Last Player Standing, Team Quest
+- **Avatar System:** ZRXPLAY Avatar Studio with original 2D vector characters across 14 customization categories
+- **Quiz Authoring:** Quiz Studio with .txt and copy-paste bulk question import
+
+## Important Pages
+- `/` — ZRXPLAY Home & Platform Overview
+- `/about` — About ZRXPLAY, MTRX TECH, and MARAPATHRAN V
+- `/join` — Join a Live Game with a 6-Digit PIN
+- `/register` — Host Account Registration
