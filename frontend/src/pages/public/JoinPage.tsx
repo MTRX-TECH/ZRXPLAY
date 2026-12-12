@@ -68,7 +68,7 @@ export function JoinPage() {
               inputMode="numeric"
               value={pinCode}
               onChange={(e) => setPinCode(e.target.value.replace(/\D/g, ""))}
-              className="text-center text-2xl font-bold tracking-[0.35em]"
+              className="text-center text-xl sm:text-2xl font-bold tracking-[0.25em] sm:tracking-[0.35em]"
               required
             />
             <Input

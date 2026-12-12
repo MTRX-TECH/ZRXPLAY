@@ -107,10 +107,15 @@ export function AvatarStudioModal({
 
         <div className="grid flex-1 overflow-y-auto md:grid-cols-5">
           {/* Left: Live Preview & Actions */}
-          <div className="flex flex-col items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 p-5 md:col-span-2 md:border-b-0 md:border-r">
-            <div className="flex flex-col items-center gap-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-                <AvatarRenderer config={draft} size={200} alt="Avatar Preview" />
+          <div className="flex flex-col items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 p-4 sm:p-5 md:col-span-2 md:border-b-0 md:border-r">
+            <div className="flex flex-col items-center gap-2.5">
+              <div className="rounded-2xl border border-slate-200 bg-white p-2 sm:p-3 shadow-sm">
+                <div className="sm:hidden">
+                  <AvatarRenderer config={draft} size={136} alt="Avatar Preview" />
+                </div>
+                <div className="hidden sm:block">
+                  <AvatarRenderer config={draft} size={200} alt="Avatar Preview" />
+                </div>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 <Button size="sm" variant="secondary" onClick={handleRandomize}>
@@ -146,14 +151,14 @@ export function AvatarStudioModal({
           </div>
 
           {/* Right: Category Tabs & Asset Grid */}
-          <div className="flex flex-col p-5 md:col-span-3 space-y-4">
-            <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-col p-4 sm:p-5 md:col-span-3 space-y-4">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
               {CATEGORIES.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                     activeCategory === cat.id
                       ? "bg-indigo-600 text-white"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
