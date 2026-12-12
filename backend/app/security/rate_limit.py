@@ -34,4 +34,5 @@ class SlidingWindowRateLimiter:
 
 
 login_rate_limiter = SlidingWindowRateLimiter(max_requests=10, window_seconds=60)
-pin_join_rate_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)
+pin_join_rate_limiter = SlidingWindowRateLimiter(max_requests=250, window_seconds=60)
+pin_fail_rate_limiter = SlidingWindowRateLimiter(max_requests=15, window_seconds=60)

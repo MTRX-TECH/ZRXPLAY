@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.admin.schemas import ReportResolveRequest, SettingUpdateRequest, UserStatusUpdateRequest
 from app.avatars.sanitizer import sanitize_and_validate_svg
+from app.avatars.validator import invalidate_avatar_cache
 from app.database.models import (
     AuditLog,
     AvatarAsset,
@@ -22,6 +23,7 @@ from app.database.models import (
 from app.database.session import get_db
 from app.security.dependencies import require_super_admin
 from app.services.audit import record_audit_log
+from app.services.metrics import metrics_collector
 
 router = APIRouter(prefix="/admin", tags=["Super Admin"])
 
@@ -302,6 +304,13 @@ def get_system_health(
     }
 
 
+@router.get("/performance-metrics")
+def get_performance_metrics(
+    _: User = Depends(require_super_admin),
+) -> dict[str, Any]:
+    return metrics_collector.snapshot()
+
+
 @router.get("/avatars/assets")
 def admin_list_avatar_assets(
     _: User = Depends(require_super_admin),
@@ -371,6 +380,7 @@ def admin_upload_avatar_asset(
         target_id=asset_id,
     )
     db.commit()
+    invalidate_avatar_cache()
     return {"asset_id": asset.asset_id, "category": asset.category, "enabled": asset.enabled}
 
 
@@ -401,6 +411,7 @@ def admin_update_avatar_asset(
         metadata={"enabled": asset.enabled, "rarity": asset.rarity},
     )
     db.commit()
+    invalidate_avatar_cache()
     return {
         "asset_id": asset.asset_id,
         "enabled": asset.enabled,

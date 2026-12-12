@@ -27,7 +27,7 @@ from app.game_engine.core.session_manager import (
 )
 from app.players.schemas import GuestActionIn, GuestAnswerIn, GuestJoinIn, GuestReconnectIn
 from app.security.dependencies import get_current_guest_participant
-from app.security.rate_limit import pin_join_rate_limiter
+from app.security.rate_limit import pin_fail_rate_limiter, pin_join_rate_limiter
 from app.security.tokens import generate_opaque_token, hash_token
 from app.websocket.manager import ws_manager
 
@@ -121,6 +121,10 @@ async def join_room(
         )
     )
     if not room:
+        pin_fail_rate_limiter.check(
+            f"pin_fail:{client_ip}",
+            detail="Too many invalid PIN attempts. Please wait a moment and try again.",
+        )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="No active game room found for this six-digit PIN",
@@ -293,7 +297,7 @@ async def submit_answer(
         idempotency_key=idem,
     )
 
-    # Notify ONLY the Host about submission and updated leaderboard
+    # Notify ONLY the Host about submission and lightweight leaderboard update
     await ws_manager.broadcast_host(
         str(room.id),
         "answer.player_submitted",
@@ -301,12 +305,14 @@ async def submit_answer(
             "participant_id": str(participant.id),
             "display_name": participant.display_name,
             "question_index": room.current_question_index,
+            "submitted_option_code": result["submitted_option_code"],
+            "is_correct": result.get("is_correct", False),
         },
     )
     await ws_manager.broadcast_host(
         str(room.id),
         "leaderboard.updated",
-        {"leaderboard": build_host_leaderboard(db, room)},
+        {"leaderboard": build_host_leaderboard(db, room, include_avatars=False)},
     )
     return result
 

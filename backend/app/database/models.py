@@ -238,6 +238,7 @@ class GameParticipant(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "game_participants"
     __table_args__ = (
         UniqueConstraint("room_id", "display_name", name="uq_participant_room_name"),
+        Index("ix_game_participants_room_removed", "room_id", "is_removed"),
     )
 
     room_id: Mapped[uuid.UUID] = mapped_column(
@@ -265,6 +266,7 @@ class GameRound(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __table_args__ = (
         UniqueConstraint("room_id", "question_index", name="uq_game_rounds_room_qidx"),
         CheckConstraint("status IN ('active', 'paused', 'ended')", name="ck_game_rounds_status"),
+        Index("ix_game_rounds_room_status", "room_id", "status"),
     )
 
     room_id: Mapped[uuid.UUID] = mapped_column(
@@ -289,6 +291,7 @@ class PlayerAnswer(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "player_answers"
     __table_args__ = (
         UniqueConstraint("round_id", "participant_id", name="uq_player_answers_round_part"),
+        Index("ix_player_answers_room_part", "room_id", "participant_id"),
     )
 
     room_id: Mapped[uuid.UUID] = mapped_column(

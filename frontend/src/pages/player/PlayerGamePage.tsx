@@ -86,8 +86,34 @@ export function PlayerGamePage() {
     const disconnect = connectRoomWebSocket(
       roomId,
       { guestToken: getGuestToken() },
-      () => {
-        fetchState();
+      (event, data) => {
+        if (event === "game.completed") {
+          fetchState();
+          return;
+        }
+        setState((prev) => {
+          if (!prev) return prev;
+          if (event === "game.started" || event === "game.resumed") {
+            return { ...prev, room_status: "ACTIVE" };
+          }
+          if (event === "game.paused") {
+            return { ...prev, room_status: "PAUSED" };
+          }
+          if (event === "question.player_view" && data) {
+            setSubmittedCode(null);
+            setFeedback("");
+            return {
+              ...prev,
+              room_status: "ACTIVE",
+              current_question: data,
+              already_submitted: false,
+            };
+          }
+          if ((event === "avatar:updated" || event === "player:avatar:confirmed") && data?.avatar) {
+            return { ...prev, avatar: data.avatar };
+          }
+          return prev;
+        });
       },
       setWsConnected
     );

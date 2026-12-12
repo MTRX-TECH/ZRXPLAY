@@ -15,6 +15,7 @@ from app.quizzes.router import router as quizzes_router
 from app.rooms.router import router as rooms_router
 from app.security.headers import SecurityHeadersMiddleware
 from app.services.bootstrap import bootstrap_super_admin
+from app.services.metrics import ObservabilityMiddleware
 from app.users.router import router as users_router
 from app.websocket.router import router as ws_router
 
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(ObservabilityMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,

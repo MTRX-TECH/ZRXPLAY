@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Play, Pause, SkipForward, Square, UserX, Eye, EyeOff, Users, Trophy } from "lucide-react";
 import { HostLayout } from "../../layouts/HostLayout";
@@ -21,6 +21,7 @@ export function HostLiveGamePage() {
   const [displayedLeaderboard, setDisplayedLeaderboard] = useState<HostRoomView["leaderboard"]>(
     []
   );
+  const revealedRoundRef = useRef<string | null>(null);
   useScreenGuard(true);
 
   const fetchRoom = async () => {
@@ -38,8 +39,109 @@ export function HostLiveGamePage() {
     const disconnect = connectRoomWebSocket(
       roomId,
       { token: getAccessToken() },
-      () => {
-        fetchRoom();
+      (event, data) => {
+        setRoom((prev) => {
+          if (!prev) return prev;
+          if (event === "room.player_joined" && data?.participant_id) {
+            if (prev.participants.some((p) => p.id === data.participant_id)) return prev;
+            const nextParticipants = [
+              ...prev.participants,
+              {
+                id: data.participant_id,
+                display_name: data.display_name,
+                is_connected: true,
+                joined_at: new Date().toISOString(),
+                avatar: data.avatar,
+              },
+            ];
+            return {
+              ...prev,
+              participants: nextParticipants,
+              participant_count: nextParticipants.length,
+            };
+          }
+          if (event === "room.player_left" && data?.participant_id) {
+            const nextParticipants = prev.participants.filter((p) => p.id !== data.participant_id);
+            return {
+              ...prev,
+              participants: nextParticipants,
+              participant_count: nextParticipants.length,
+            };
+          }
+          if (event === "question.host_view" && data) {
+            return {
+              ...prev,
+              status: "ACTIVE",
+              current_question_index: data.question_index ?? prev.current_question_index,
+              current_question: data,
+              question_stats: {
+                submitted_count: 0,
+                total_players: prev.participant_count,
+                correct_count: 0,
+                incorrect_count: 0,
+                option_counts: {},
+              },
+            };
+          }
+          if (event === "answer.player_submitted" && data) {
+            const stats = prev.question_stats || {
+              submitted_count: 0,
+              total_players: prev.participant_count,
+              correct_count: 0,
+              incorrect_count: 0,
+              option_counts: {},
+            };
+            const code = data.submitted_option_code as string | undefined;
+            const nextCounts = { ...stats.option_counts };
+            if (code) nextCounts[code] = (nextCounts[code] || 0) + 1;
+            return {
+              ...prev,
+              question_stats: {
+                ...stats,
+                submitted_count: stats.submitted_count + 1,
+                correct_count: stats.correct_count + (data.is_correct ? 1 : 0),
+                incorrect_count: stats.incorrect_count + (data.is_correct ? 0 : 1),
+                option_counts: nextCounts,
+              },
+            };
+          }
+          if (event === "leaderboard.updated" && Array.isArray(data?.leaderboard)) {
+            const avatarById = new Map(
+              prev.leaderboard.map((e) => [e.participant_id, e.avatar])
+            );
+            prev.participants.forEach((p) => {
+              if (p.avatar && !avatarById.has(p.id)) avatarById.set(p.id, p.avatar);
+            });
+            const merged = data.leaderboard.map((e: any) => ({
+              ...e,
+              avatar: e.avatar || avatarById.get(e.participant_id),
+            }));
+            return { ...prev, leaderboard: merged };
+          }
+          if (event === "avatar:updated" && data?.participant_id) {
+            return {
+              ...prev,
+              participants: prev.participants.map((p) =>
+                p.id === data.participant_id ? { ...p, avatar: data.avatar } : p
+              ),
+              leaderboard: prev.leaderboard.map((e) =>
+                e.participant_id === data.participant_id ? { ...e, avatar: data.avatar } : e
+              ),
+            };
+          }
+          if (event === "game.paused") return { ...prev, status: "PAUSED" };
+          if (event === "game.resumed" || event === "game.started") {
+            return { ...prev, status: "ACTIVE" };
+          }
+          if (event === "game.completed") {
+            return {
+              ...prev,
+              status: "COMPLETED",
+              leaderboard: Array.isArray(data?.leaderboard) ? data.leaderboard : prev.leaderboard,
+            };
+          }
+          return prev;
+        });
       },
       setWsConnected
     );
@@ -49,11 +151,11 @@ export function HostLiveGamePage() {
   useEffect(() => {
     // Hide correct answer whenever a new question round starts
     setShowCorrect(false);
+    revealedRoundRef.current = null;
   }, [room?.current_question?.round_id]);
 
   useEffect(() => {
     if (!room) return;
-    // Update displayed leaderboard only when not mid-countdown (or once revealed/completed)
     if (
       room.status !== "ACTIVE" ||
       showCorrect ||
@@ -69,13 +171,15 @@ export function HostLiveGamePage() {
       setSecondsLeft(null);
       return;
     }
+    const roundId = room.current_question.round_id;
     const updateTimer = () => {
       const diff = Math.max(
         0,
         Math.ceil((new Date(room.current_question!.deadline_at).getTime() - Date.now()) / 1000)
       );
       setSecondsLeft(diff);
-      if (diff === 0) {
+      if (diff === 0 && revealedRoundRef.current !== roundId) {
+        revealedRoundRef.current = roundId;
         setShowCorrect(true);
         fetchRoom();
       }
@@ -83,7 +187,7 @@ export function HostLiveGamePage() {
     updateTimer();
     const id = window.setInterval(updateTimer, 500);
     return () => clearInterval(id);
-  }, [room?.current_question?.deadline_at, room?.status]);
+  }, [room?.current_question?.deadline_at, room?.current_question?.round_id, room?.status]);
 
   if (!room) {
     return (
